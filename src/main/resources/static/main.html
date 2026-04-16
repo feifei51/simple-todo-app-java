@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Todo 管理系统</title>
+    <link rel="stylesheet" href="/css/retro-light.css" id="theme-link">
+    <style>
+        :root {
+            --primary: #667eea;
+            --secondary: #764ba2;
+            --bg: #f5f7fa;
+            --card-bg: white;
+            --text: #333;
+            --text-muted: #888;
+            --border: #e1e5e9;
+            --shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        }
+
+        body {
+            font-family: 'Courier New', monospace;
+            background: var(--bg);
+            min-height: 100vh;
+            margin: 0;
+            transition: all 0.3s;
+        }
+
+        .theme-dark {
+            --bg: #1a1a2e;
+            --card-bg: #16213e;
+            --text: #eaeaea;
+            --text-muted: #a0a0a0;
+            --border: #2a2a4a;
+            --shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+        }
+
+        .theme-retro {
+            --bg: #2d2d2d;
+            --card-bg: #3d3d3d;
+            --text: #00ff00;
+            --text-muted: #88ff88;
+            --border: #555;
+            --shadow: 0 0 10px rgba(0, 255, 0, 0.2);
+        }
+
+        .header {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+            padding: 16px 32px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: var(--shadow);
+            border-bottom: 3px solid #000;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .theme-toggle {
+            background: rgba(255,255,255,0.2);
+            border: 1px solid rgba(255,255,255,0.3);
+            color: white;
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .nav-tabs {
+            display: flex;
+            gap: 4px;
+            margin-right: 20px;
+        }
+
+        .nav-tab {
+            background: rgba(255,255,255,0.15);
+            border: none;
+            color: white;
+            padding: 8px 16px;
+            cursor: pointer;
+            border-radius: 4px 4px 0 0;
+            font-size: 13px;
+        }
+
+        .nav-tab.active {
+            background: var(--bg);
+            color: var(--text);
+            font-weight: bold;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 24px auto;
+            padding: 0 16px;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: 0;
+            border: 2px solid #000;
+            box-shadow: 4px 4px 0 #000;
+            padding: 20px;
+            margin-bottom: 20px;
+            color: var(--text);
+        }
+
+        .card h2 {
+            border-bottom: 2px dashed var(--border);
+            padding-bottom: 10px;
+            margin-bottom: 16px;
+            font-size: 18px;
+        }
+
+        .input-row {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+
+        input, select {
+            padding: 10px 14px;
+            border: 2px solid var(--border);
+            background: var(--card-bg);
+            color: var(--text);
+            font-family: inherit;
+            font-size: 14px;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: 2px solid #000;
+            box-shadow: 2px 2px 0 #000;
+            font-family: inherit;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.1s;
+        }
+
+        .btn:hover {
+            transform: translate(-1px, -1px);
+            box-shadow: 3px 3px 0 #000;
+        }
+
+        .btn:active {
+            transform: translate(1px, 1px);
+            box-shadow: 1px 1px 0 #000;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+        }
+
+        .btn-success {
+            background: #4caf50;
+            color: white;
+        }
+
+        .btn-danger {
+            background: #f44336;
+            color: white;
+        }
+
+        .todo-item {
+            padding: 16px;
+            border: 2px solid var(--border);
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            background: var(--card-bg);
+        }
+
+        .todo-item:hover {
+            border-color: var(--primary);
+        }
+
+        .todo-checkbox {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+        }
+
+        .todo-content {
+            flex: 1;
+        }
+
+        .todo-title.completed {
+            text-decoration: line-through;
+            opacity: 0.6;
+        }
+
+        .category-badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 11px;
+            color: white;
+            margin-left: 8px;
+        }
+
+        .actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .category-item {
+            padding: 12px 16px;
+            border: 2px solid var(--border);
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .category-color {
+            width: 24px;
+            height: 24px;
+            border-radius: 4px;
+            border: 1px solid #000;
+        }
+
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: var(--card-bg);
+            border: 2px solid #000;
+            box-shadow: 3px 3px 0 #000;
+            padding: 16px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 32px;
+            font-weight: bold;
+            color: var(--primary);
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .section {
+            display: none;
+        }
+
+        .section.active {
+            display: block;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: var(--card-bg);
+            border: 3px solid #000;
+            box-shadow: 6px 6px 0 #000;
+            padding: 24px;
+            width: 90%;
+            max-width: 400px;
+            color: var(--text);
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #4caf50;
+            color: white;
+            padding: 12px 24px;
+            border: 2px solid #000;
+            box-shadow: 3px 3px 0 #000;
+            transform: translateY(100px);
+            opacity: 0;
+            transition: all 0.3s;
+            z-index: 1001;
+        }
+
+        .toast.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+
+        .logout-btn {
+            background: rgba(255,0,0,0.3);
+            border: 1px solid rgba(255,255,255,0.3);
+            color: white;
+            padding: 8px 16px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-left">
+            <h1>📝 TODO v2.0</h1>
+            <div class="nav-tabs">
+                <button class="nav-tab active" onclick="showSection('todos')">待办事项</button>
+                <button class="nav-tab" onclick="showSection('categories')">分类管理</button>
+            </div>
+            <button class="theme-toggle" onclick="toggleTheme()">🎨 主题</button>
+        </div>
+        <div style="display: flex; align-items: center; gap: 16px; color: white;">
+            <span>👤 <strong id="usernameDisplay"></strong></span>
+            <button class="logout-btn" onclick="logout()">退出</button>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="stats-row">
+            <div class="stat-card">
+                <div class="stat-value" id="totalCount">0</div>
+                <div class="stat-label">全部待办</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="pendingCount">0</div>
+                <div class="stat-label">待完成</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="completedCount">0</div>
+                <div class="stat-label">已完成</div>
+            </div>
+        </div>
+
+        <div id="todos-section" class="section active">
+            <div class="card">
+                <h2>➕ 添加新待办</h2>
+                <div class="input-row">
+                    <input type="text" id="todoTitle" placeholder="待办标题..." style="flex:1;">
+                    <input type="text" id="todoDescription" placeholder="描述">
+                    <select id="todoCategory">
+                        <option value="">无分类</option>
+                    </select>
+                    <button class="btn btn-primary" onclick="addTodo()">添加</button>
+                </div>
+            </div>
+
+            <div class="card" id="todoList">
+            </div>
+        </div>
+
+        <div id="categories-section" class="section">
+            <div class="card">
+                <h2>➕ 添加新分类</h2>
+                <div class="input-row">
+                    <input type="text" id="categoryName" placeholder="分类名称..." style="flex:1;">
+                    <input type="color" id="categoryColor" value="#E2E8F0">
+                    <button class="btn btn-primary" onclick="addCategory()">添加</button>
+                </div>
+            </div>
+
+            <div class="card" id="categoryList">
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="editModal">
+        <div class="modal-content">
+            <h3 style="margin-bottom: 20px;">✏️ 编辑待办</h3>
+            <form onsubmit="saveEdit(event)">
+                <input type="hidden" id="editTodoId">
+                <div style="margin-bottom: 16px;">
+                    <label style="display: block; margin-bottom: 6px;">标题</label>
+                    <input type="text" id="editTitle" style="width: 100%;" required>
+                </div>
+                <div style="margin-bottom: 16px;">
+                    <label style="display: block; margin-bottom: 6px;">描述</label>
+                    <input type="text" id="editDescription" style="width: 100%;">
+                </div>
+                <div style="display: flex; gap: 12px; justify-content: flex-end;">
+                    <button type="button" class="btn" onclick="closeModal()">取消</button>
+                    <button type="submit" class="btn btn-success">保存</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="toast" id="toast">操作成功！</div>
+
+    <script>
+        let todos = [];
+        let categories = [];
+        let currentTheme = 0;
+        const themes = ['', 'theme-dark', 'theme-retro'];
+
+        async function init() {
+            const response = await fetch('/api/auth/check');
+            const data = await response.json();
+            
+            if (!data.loggedIn) {
+                window.location.href = '/login';
+                return;
+            }
+            
+            document.getElementById('usernameDisplay').textContent = data.username;
+            loadCategories();
+            loadTodos();
+        }
+
+        function toggleTheme() {
+            currentTheme = (currentTheme + 1) % themes.length;
+            document.body.className = themes[currentTheme];
+            localStorage.setItem('theme', currentTheme);
+        }
+
+        function showSection(name) {
+            document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            event.target.classList.add('active');
+            document.getElementById(name + '-section').classList.add('active');
+        }
+
+        async function loadCategories() {
+            const response = await fetch('/api/categories');
+            const data = await response.json();
+            if (data.success) {
+                categories = data.data;
+                renderCategories();
+                updateCategorySelect();
+            }
+        }
+
+        function renderCategories() {
+            const list = document.getElementById('categoryList');
+            if (categories.length === 0) {
+                list.innerHTML = '<p style="text-align: center; padding: 20px; opacity: 0.6;">暂无分类</p>';
+                return;
+            }
+
+            list.innerHTML = categories.map(cat => `
+                <div class="category-item">
+                    <div style="display: flex; align-items: center; gap: 12px;">
+                        <div class="category-color" style="background: ${cat.colour}"></div>
+                        <span>${cat.categoryName}</span>
+                    </div>
+                    <button class="btn btn-danger" style="padding: 4px 12px; font-size: 12px;" 
+                        onclick="deleteCategory(${cat.id})">删除</button>
+                </div>
+            `).join('');
+        }
+
+        function updateCategorySelect() {
+            const select = document.getElementById('todoCategory');
+            select.innerHTML = '<option value="">无分类</option>' + 
+                categories.map(c => `<option value="${c.id}">${c.categoryName}</option>`).join('');
+        }
+
+        async function addCategory() {
+            const name = document.getElementById('categoryName').value.trim();
+            const color = document.getElementById('categoryColor').value;
+            
+            if (!name) return;
+            
+            await fetch('/api/categories', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ categoryName: name, colour: color })
+            });
+            
+            document.getElementById('categoryName').value = '';
+            loadCategories();
+            showToast('分类已添加！');
+        }
+
+        async function deleteCategory(id) {
+            if (!confirm('确定删除此分类？')) return;
+            await fetch(`/api/categories/${id}`, { method: 'DELETE' });
+            loadCategories();
+            showToast('分类已删除！');
+        }
+
+        async function loadTodos() {
+            const response = await fetch('/api/todos');
+            const data = await response.json();
+            
+            if (data.success) {
+                todos = data.data;
+                renderTodos();
+                updateStats();
+            }
+        }
+
+        function renderTodos() {
+            const list = document.getElementById('todoList');
+            
+            if (todos.length === 0) {
+                list.innerHTML = '<p style="text-align: center; padding: 40px; opacity: 0.6;">📭 暂无待办事项</p>';
+                return;
+            }
+
+            list.innerHTML = todos.map(todo => {
+                const category = categories.find(c => c.id === todo.categoryId);
+                return `
+                <div class="todo-item">
+                    <input type="checkbox" class="todo-checkbox" 
+                        ${todo.completed ? 'checked' : ''} 
+                        onchange="toggleTodo(${todo.id})">
+                    <div class="todo-content">
+                        <div class="todo-title ${todo.completed ? 'completed' : ''}">
+                            ${escapeHtml(todo.title)}
+                            ${category ? `<span class="category-badge" style="background:${category.colour}">${category.categoryName}</span>` : ''}
+                        </div>
+                        <div style="font-size: 12px; opacity: 0.7; margin-top: 4px;">${escapeHtml(todo.description || '')}</div>
+                    </div>
+                    <div class="actions">
+                        <button class="btn btn-primary" style="padding: 4px 12px; font-size: 12px;" 
+                            onclick="openEditModal(${todo.id})">编辑</button>
+                        <button class="btn btn-danger" style="padding: 4px 12px; font-size: 12px;" 
+                            onclick="deleteTodo(${todo.id})">删除</button>
+                    </div>
+                </div>
+                `;
+            }).join('');
+        }
+
+        function updateStats() {
+            const total = todos.length;
+            const completed = todos.filter(t => t.completed).length;
+            document.getElementById('totalCount').textContent = total;
+            document.getElementById('pendingCount').textContent = total - completed;
+            document.getElementById('completedCount').textContent = completed;
+        }
+
+        async function addTodo() {
+            const title = document.getElementById('todoTitle').value.trim();
+            if (!title) return;
+            
+            await fetch('/api/todos', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    title,
+                    description: document.getElementById('todoDescription').value,
+                    categoryId: parseInt(document.getElementById('todoCategory').value) || null
+                })
+            });
+            
+            document.getElementById('todoTitle').value = '';
+            document.getElementById('todoDescription').value = '';
+            loadTodos();
+            showToast('待办已添加！');
+        }
+
+        async function toggleTodo(id) {
+            await fetch(`/api/todos/${id}/toggle`, { method: 'PUT' });
+            loadTodos();
+        }
+
+        function openEditModal(id) {
+            const todo = todos.find(t => t.id === id);
+            document.getElementById('editTodoId').value = id;
+            document.getElementById('editTitle').value = todo.title;
+            document.getElementById('editDescription').value = todo.description || '';
+            document.getElementById('editModal').classList.add('active');
+        }
+
+        function closeModal() {
+            document.getElementById('editModal').classList.remove('active');
+        }
+
+        async function saveEdit(event) {
+            event.preventDefault();
+            const id = parseInt(document.getElementById('editTodoId').value);
+            
+            await fetch(`/api/todos/${id}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    title: document.getElementById('editTitle').value,
+                    description: document.getElementById('editDescription').value
+                })
+            });
+            
+            closeModal();
+            loadTodos();
+            showToast('已更新！');
+        }
+
+        async function deleteTodo(id) {
+            if (!confirm('确定删除？')) return;
+            await fetch(`/api/todos/${id}`, { method: 'DELETE' });
+            loadTodos();
+            showToast('已删除！');
+        }
+
+        async function logout() {
+            await fetch('/api/auth/logout', { method: 'POST' });
+            window.location.href = '/login';
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 2000);
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        const savedTheme = localStorage.getItem('theme');
+        if (savedTheme) {
+            currentTheme = parseInt(savedTheme);
+            document.body.className = themes[currentTheme];
+        }
+
+        document.getElementById('todoTitle').addEventListener('keypress', e => e.key === 'Enter' && addTodo());
+        init();
+    </script>
+</body>
+</html>
