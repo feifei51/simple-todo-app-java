@@ -1,212 +1,246 @@
-# Todo Application - Java Web Development Learning Project
+# Simple Todo App - Spring Boot 重构版
 
-A comprehensive Java web application project designed for students learning web development. This project implements a Todo list manager using Java Servlets, JSP, and MySQL, providing hands-on experience with core web technologies.
+基于 Spring Boot 框架重构的待办事项管理应用，使用 H2 嵌入式数据库，提供 Web 界面和 RESTful API。
 
-## 🎯 Learning Objectives
+## 技术栈
 
-- Understanding MVC architecture in Java web applications
-- Working with Servlets and JSP
-- Database operations using JDBC
-- Web application deployment
-- Basic CRUD operations
+- **框架**: Spring Boot 3.2.0
+- **数据库**: H2 嵌入式数据库（文件模式，数据持久化）
+- **持久层**: Spring Data JPA
+- **安全**: Spring Security + Session 认证
+- **模板引擎**: Thymeleaf
+- **构建工具**: Maven
+- **JDK 版本**: 17+
 
-## 📋 Prerequisites
+## 项目结构
 
-Before starting, ensure you have:
+```
+simple-todo-app-java/
+├── pom.xml                          # Maven 配置文件
+├── src/
+│   └── main/
+│       ├── java/
+│       │   └── com/todo/
+│       │       ├── TodoApplication.java           # 启动类
+│       │       ├── config/                        # 配置类
+│       │       │   ├── SecurityConfig.java        # 安全配置
+│       │       │   ├── WebConfig.java             # Web 配置
+│       │       │   └── DataInitializer.java       # 数据初始化
+│       │       ├── controller/                    # 控制器层
+│       │       │   ├── AuthController.java        # 认证控制器
+│       │       │   ├── TodoController.java        # 待办事项页面控制器
+│       │       │   ├── CategoryController.java    # 分类控制器
+│       │       │   └── TodoRestController.java    # REST API 控制器
+│       │       ├── entity/                        # 实体类
+│       │       │   ├── User.java                  # 用户实体
+│       │       │   ├── Todo.java                  # 待办事项实体
+│       │       │   └── Category.java              # 分类实体
+│       │       ├── repository/                    # 数据访问层
+│       │       │   ├── UserRepository.java
+│       │       │   ├── TodoRepository.java
+│       │       │   └── CategoryRepository.java
+│       │       └── service/                       # 业务逻辑层
+│       │           ├── UserService.java
+│       │           ├── TodoService.java
+│       │           └── CategoryService.java
+│       └── resources/
+│           ├── application.yml      # 应用配置
+│           ├── data.sql             # 初始数据
+│           └── templates/           # HTML 模板
+│               ├── login.html
+│               ├── register.html
+│               ├── list-todo.html
+│               ├── add-todo.html
+│               ├── edit-todo.html
+│               └── manage-categories.html
+└── data/                            # H2 数据库文件存储目录
+```
 
-- JDK 8 or higher installed
-- Apache Tomcat 8.5 or higher
-- MySQL Server 5.7 or higher
-- IDE (Eclipse/IntelliJ IDEA)
-- Git
+## 快速开始
 
-## 🚀 Getting Started
+### 1. 环境要求
 
-### 1. Clone the Repository
+- JDK 17 或更高版本
+- Maven 3.6+
+
+### 2. 启动项目
 
 ```bash
-git clone https://github.com/v-eenay/simple-todo-app-java.git
-cd simple-todo-app-java
+# 使用 Maven 启动
+mvn spring-boot:run
+
+# 或使用 Maven Wrapper
+./mvnw spring-boot:run
 ```
 
-### 2. Database Setup
+### 3. 访问应用
 
-To set up the database for this application:
+启动成功后，打开浏览器访问：
 
-1. Make sure you have MySQL installed and running
-2. Run the SQL script located in `sql/todo_database.sql` to create the database and tables:
-   ```
-   mysql -u root < sql/todo_database.sql
-   ```
-   (If your MySQL has a password, use `mysql -u root -p < sql/todo_database.sql`)
+- **登录页面**: http://localhost:8080/login
+- **H2 控制台**: http://localhost:8080/h2-console
 
-3. The script will:
-   - Create the `todo_database` if it doesn't exist
-   - Create the required `todo_table` with all necessary fields
-   - Insert some sample data (optional)
+### 4. 默认账户
 
-### 3. Configure Database Connection
+| 用户名 | 密码 | 说明 |
+|--------|------|------|
+| admin | admin | 管理员账户 |
+| testuser | test123 | 测试账户 |
 
-1. Navigate to `src/main/java/com/todo/model/TodoDAO.java`
-2. Update the following properties:
+## H2 数据库控制台
 
-```java
-private static final String URL = "jdbc:mysql://localhost:3306/todo_database";
-private static final String USER = "your_username";
-private static final String PASSWORD = "your_password";
+访问地址: http://localhost:8080/h2-console
+
+连接配置：
+- **JDBC URL**: `jdbc:h2:file:./data/todo_db`
+- **用户名**: `admin`
+- **密码**: `admin`
+
+## RESTful API 接口
+
+### 待办事项接口
+
+| 方法 | 路径 | 说明 |
+|------|------|------|
+| GET | `/api/todos` | 获取所有待办事项 |
+| GET | `/api/todos/{id}` | 获取单个待办事项 |
+| POST | `/api/todos` | 创建待办事项 |
+| PUT | `/api/todos/{id}` | 更新待办事项 |
+| DELETE | `/api/todos/{id}` | 删除待办事项 |
+| PATCH | `/api/todos/{id}/toggle` | 切换完成状态 |
+
+### 接口测试示例
+
+#### 1. 获取所有待办事项
+
+```bash
+curl -X GET http://localhost:8080/api/todos \
+  -H "Content-Type: application/json" \
+  -b "JSESSIONID=你的SessionID"
 ```
 
-### 4. Project Setup
+#### 2. 创建待办事项
 
-#### Maven Setup
-1. Ensure Maven is installed on your system
-2. Navigate to project directory
-3. Run `mvn clean install`
-4. Add the following dependencies to pom.xml:
-- javax.servlet-api
-- mysql-connector-java
-- jstl
-- junit
-
-#### Manual Setup
-1. Create a new Dynamic Web Project
-2. Add the following JARs to WEB-INF/lib:
-   - javax.servlet-api-3.1.0.jar
-   - mysql-connector-java-8.0.27.jar
-   - jstl-1.2.jar
-3. Configure build path to include these JARs
-
-### 5. Configure Tomcat Server
-
-1. Window → Show View → Servers
-2. Right-click → New → Server
-3. Choose Apache → Tomcat v8.5
-4. Set server location to your Tomcat installation
-5. Add the project to the server
-
-## 📁 Project Structure
-
-```
-todo-application/
-├── src/
-│   ├── main/
-│   │   ├── java/
-│   │   │   ├── com/todo/
-│   │   │   │   ├── controller/
-│   │   │   │   │   ├── AddTodoServlet.java
-│   │   │   │   │   ├── DeleteTodoServlet.java
-│   │   │   │   │   └── ListTodoServlet.java
-│   │   │   │   └── model/
-│   │   │   │       ├── TodoModel.java
-│   │   │   │       └── TodoDAO.java
-│   │   ├── webapp/
-│   │   │   ├── WEB-INF/
-│   │   │   │   └── web.xml
-│   │   │   ├── views/
-│   │   │   │   ├── add-todo.jsp
-│   │   │   │   └── list-todo.jsp
-│   │   │   ├── assets/
-│   │   │   │   └── css/
-│   │   │   │       └── styles.css
-│   │   │   │
-│   │   │   └── index.jsp
-│   └── test/
-└── pom.xml
+```bash
+curl -X POST http://localhost:8080/api/todos \
+  -H "Content-Type: application/json" \
+  -b "JSESSIONID=你的SessionID" \
+  -d '{
+    "title": "学习 Spring Boot",
+    "description": "深入学习 Spring Boot 框架",
+    "completed": false
+  }'
 ```
 
-## 🎯 Implementation Steps
+#### 3. 更新待办事项
 
-### 1. Create Model Class (TodoModel.java)
-```java
-public class TodoModel {
-   private int id;
-   private String title;
-   private String description;
-   private boolean completed;
-   // Add getters, setters, constructors
-}
+```bash
+curl -X PUT http://localhost:8080/api/todos/1 \
+  -H "Content-Type: application/json" \
+  -b "JSESSIONID=你的SessionID" \
+  -d '{
+    "title": "学习 Spring Boot",
+    "description": "已更新描述",
+    "completed": true
+  }'
 ```
 
-### 2. Implement DAO Layer (TodoDAO.java)
-```java
-public class TodoDAO {
-   // Database operations
-   public static int addTodo(TodoModel todoModel);
-   public static ArrayList<TodoModel> listTodos();
-   public static boolean deleteTodo(TodoModel todoModel);
-}
+#### 4. 删除待办事项
+
+```bash
+curl -X DELETE http://localhost:8080/api/todos/1 \
+  -b "JSESSIONID=你的SessionID"
 ```
 
-### 3. Create Servlets
-- AddTodoServlet.java: Handle todo creation
-- DeleteTodoServlet.java: Handle todo deletion
-- ListTodoServlet.java: Display todos
+#### 5. 切换完成状态
 
-### 4. Design JSP Pages
-- index.jsp: Landing page
-- add-todo.jsp: Add new todo
-- list-todo.jsp: Display all todos
+```bash
+curl -X PATCH http://localhost:8080/api/todos/1/toggle \
+  -b "JSESSIONID=你的SessionID"
+```
 
-## 🔍 Testing
+## Web 页面功能
 
-1. Start Tomcat server
-2. Access application at `http://localhost:8080/todo-application`
-3. Test following features:
-- Adding new todo
-- Listing todos
-- Deleting todo
+### 1. 登录/注册
+- 用户登录和注册功能
+- Session 会话管理
 
-## 🚀 Suggested Improvements
+### 2. 待办事项管理
+- 查看待办事项列表
+- 创建新的待办事项
+- 编辑待办事项
+- 删除待办事项
+- 标记完成/未完成
+- 按分类筛选
+- 按状态筛选
+- 排序功能
 
-Students can enhance the project by adding:
+### 3. 分类管理
+- 创建自定义分类
+- 为分类设置颜色
+- 编辑分类
+- 删除分类
 
-1. User Authentication
-   - Login/Register functionality
-   - User-specific todos
-   - Session management
+## 与原项目的对应关系
 
-2. Todo Features
-   - Todo categories/tags
-   - Priority levels
-   - Due date notifications
-   - Status tracking
+| 原项目 | 重构后 | 说明 |
+|--------|--------|------|
+| Servlet (LoginServlet, ListTodoServlet 等) | Controller 类 | 改为 Spring MVC 控制器 |
+| JSP 页面 | Thymeleaf HTML 模板 | 现代模板引擎 |
+| MySQL 数据库 | H2 嵌入式数据库 | 零配置，开箱即用 |
+| JDBC + DAO 类 | Spring Data JPA | 简化数据访问代码 |
+| 手动 SQL | JPA 注解 | 自动生成表结构 |
+| Web.xml 配置 | Java 配置类 | Spring Boot 自动配置 |
 
-3. UI Enhancements
-   - Responsive design
-   - Dark/Light theme
-   - Search and filter todos
-   - Sorting options
+## 核心逻辑保留
 
-4. API Integration
-   - RESTful API endpoints
-   - JSON response format
-   - API documentation
+重构过程中完全保留了原项目的核心业务逻辑：
 
-## 🤝 Contributing
+1. **用户认证**: 用户名密码验证，Session 管理
+2. **待办事项 CRUD**: 创建、查询、更新、删除
+3. **分类管理**: 创建、编辑、删除分类
+4. **数据关联**: 用户-待办事项-分类的关联关系
+5. **权限控制**: 用户只能访问自己的数据
 
-1. Fork the repository
-2. Create your feature branch (`git checkout -b feature/NewFeature`)
-3. Implement your feature
-   - Follow existing code structure
-   - Add appropriate comments
-   - Include unit tests
-4. Commit changes (`git commit -m 'Add NewFeature'`)
-5. Push to branch (`git push origin feature/NewFeature`)
-6. Open a Pull Request with detailed description
+## 配置文件说明
 
-## ✍️ Author
+### application.yml
 
-Vinay Koirala  
-Lecturer, Itahari International College
+```yaml
+spring:
+  datasource:
+    url: jdbc:h2:file:./data/todo_db  # H2 文件模式，数据持久化
+    username: admin
+    password: admin
+  
+  jpa:
+    hibernate:
+      ddl-auto: update  # 自动更新表结构
+    show-sql: true      # 显示 SQL 语句
+  
+  h2:
+    console:
+      enabled: true
+      path: /h2-console  # H2 控制台路径
 
-## 🆘 Need Help?
+server:
+  port: 8080
+```
 
-- Check the [Issues](https://github.com/v-eenay/simple-todo-app-java/issues) section
-- Contact: binaya.koirala@iic.edu.np
+## 注意事项
 
-## Features
+1. **JDK 版本**: 确保使用 JDK 17 或更高版本
+2. **端口占用**: 默认使用 8080 端口，如被占用请修改 `application.yml`
+3. **数据存储**: H2 数据库文件存储在项目根目录的 `data/` 文件夹中
+4. **首次启动**: 会自动创建 admin 和 testuser 用户
 
-- **Create**: Add new todo items 
-- **Read**: View all todo items
-- **Update**: Edit existing todo items
-- **Delete**: Remove todo items
+## 开发建议
+
+1. **热部署**: 添加 Spring Boot DevTools 依赖实现热部署
+2. **日志**: 查看控制台输出的 SQL 语句了解数据库操作
+3. **调试**: 使用 H2 控制台查看和修改数据库数据
+4. **扩展**: 可以轻松切换到 MySQL/PostgreSQL 等生产数据库
+
+## 许可证
+
+MIT License
