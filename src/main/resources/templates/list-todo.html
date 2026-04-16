@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Todo List</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #f8f9fa;
+            --text-color: #212529;
+            --card-bg: #ffffff;
+            --border-color: #dee2e6;
+            --primary-color: #0d6efd;
+        }
+
+        [data-theme="dark"] {
+            --bg-color: #1a1a2e;
+            --text-color: #eaeaea;
+            --card-bg: #16213e;
+            --border-color: #0f3460;
+            --primary-color: #e94560;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            min-height: 100vh;
+            transition: all 0.3s ease;
+        }
+
+        .navbar {
+            background-color: var(--card-bg);
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .card {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+        }
+
+        .list-group-item {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            color: var(--text-color);
+        }
+
+        .form-control, .form-select {
+            background-color: var(--bg-color);
+            border: 1px solid var(--border-color);
+            color: var(--text-color);
+        }
+
+        .form-control:focus, .form-select:focus {
+            background-color: var(--bg-color);
+            border-color: var(--primary-color);
+            color: var(--text-color);
+        }
+
+        .btn-primary {
+            background-color: var(--primary-color);
+            border-color: var(--primary-color);
+        }
+
+        .theme-toggle {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            cursor: pointer;
+            font-size: 1.2rem;
+            transition: all 0.3s ease;
+        }
+
+        .filter-form {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            padding: 1rem;
+            margin-bottom: 1.5rem;
+            border-radius: 10px;
+        }
+
+        .category-badge {
+            display: inline-block;
+            padding: 0.25em 0.5em;
+            font-weight: bold;
+            border-radius: 5px;
+            font-size: 0.75rem;
+        }
+
+        .completed-task {
+            opacity: 0.7;
+        }
+
+        .completed-task .task-title {
+            text-decoration: line-through;
+        }
+
+        .task-actions {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        .task-actions .btn {
+            font-size: 0.8rem;
+            padding: 0.25rem 0.5rem;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 3rem;
+            color: var(--text-color);
+            opacity: 0.7;
+        }
+
+        .empty-state-icon {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg mb-4">
+        <div class="container">
+            <a class="navbar-brand" href="/todos">📋 Todo App</a>
+            <div class="d-flex align-items-center gap-3">
+                <button class="theme-toggle" onclick="toggleTheme()">
+                    <span id="theme-icon">🌙</span>
+                </button>
+                <span class="navbar-text" th:text="'Welcome, ' + ${session.user.username?.toUpperCase()}"></span>
+                <a href="/logout" class="btn btn-danger btn-sm">LOGOUT</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2>📋 My Tasks</h2>
+            <a href="/add-todo" class="btn btn-primary">+ Add New Task</a>
+        </div>
+
+        <div class="filter-form">
+            <form action="/todos" method="get">
+                <div class="row">
+                    <div class="col-md-4 mb-2">
+                        <label class="form-label">SORT:</label>
+                        <select name="sort" class="form-select">
+                            <option value="date_desc" th:selected="${currentSort == 'date_desc'}">NEWEST FIRST</option>
+                            <option value="date_asc" th:selected="${currentSort == 'date_asc'}">OLDEST FIRST</option>
+                            <option value="title_asc" th:selected="${currentSort == 'title_asc'}">TITLE A-Z</option>
+                            <option value="title_desc" th:selected="${currentSort == 'title_desc'}">TITLE Z-A</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4 mb-2">
+                        <label class="form-label">STATUS:</label>
+                        <select name="status" class="form-select">
+                            <option value="all" th:selected="${currentStatus == 'all'}">ALL</option>
+                            <option value="pending" th:selected="${currentStatus == 'pending'}">PENDING</option>
+                            <option value="completed" th:selected="${currentStatus == 'completed'}">COMPLETED</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4 mb-2">
+                        <label class="form-label">CATEGORY:</label>
+                        <select name="category" class="form-select">
+                            <option value="0" th:selected="${currentCategory == 0}">ALL CATEGORIES</option>
+                            <option th:each="cat : ${categories}" th:value="${cat.id}" th:selected="${currentCategory == cat.id}" th:text="${cat.categoryName?.toUpperCase()}"></option>
+                        </select>
+                    </div>
+                </div>
+                <div class="text-center mt-3">
+                    <button type="submit" class="btn btn-primary">APPLY FILTERS</button>
+                    <a href="/todos" class="btn btn-secondary">RESET</a>
+                </div>
+            </form>
+        </div>
+
+        <div class="list-group" th:if="${todos != null and !todos.empty}">
+            <div class="list-group-item mb-3" th:each="todo : ${todos}" th:classappend="${todo.completed ? 'completed-task' : ''}">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div class="flex-grow-1">
+                        <h5 class="mb-1 task-title">
+                            <span th:text="${todo.completed ? '[DONE]' : '[TODO]'}"></span>
+                            <span th:text="${todo.title?.toUpperCase()}"></span>
+                        </h5>
+                        <p class="mb-1" th:text="${todo.description}"></p>
+                        <small>
+                            <span class="category-badge" th:if="${todo.category != null}" 
+                                  th:style="'background-color: ' + ${todo.category?.colour} + '; color: white;'"
+                                  th:text="${todo.category?.categoryName?.toUpperCase()}"></span>
+                            <br>
+                            STATUS: <span th:text="${todo.completed ? 'COMPLETED' : 'PENDING'}"></span>
+                        </small>
+                    </div>
+                    <div class="task-actions">
+                        <a th:href="@{/toggle-todo(id=${todo.id})}" class="btn btn-success btn-sm" th:text="${todo.completed ? 'UNDO' : 'DONE'}"></a>
+                        <a th:href="@{/edit-todo(id=${todo.id})}" class="btn btn-warning btn-sm">EDIT</a>
+                        <a th:href="@{/delete-todo(id=${todo.id})}" class="btn btn-danger btn-sm" onclick="return confirm('Are you sure you want to delete this task?')">DELETE</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="empty-state" th:if="${todos == null or todos.empty}">
+            <div class="empty-state-icon">📝</div>
+            <h4>No tasks yet!</h4>
+            <p>Start by adding your first task.</p>
+            <a href="/add-todo" class="btn btn-primary">+ Add New Task</a>
+        </div>
+
+        <div class="mt-4">
+            <a href="/categories" class="btn btn-outline-primary">Manage Categories</a>
+        </div>
+    </div>
+
+    <script>
+        function toggleTheme() {
+            const html = document.documentElement;
+            const icon = document.getElementById('theme-icon');
+            
+            if (html.getAttribute('data-theme') === 'dark') {
+                html.removeAttribute('data-theme');
+                icon.textContent = '🌙';
+                localStorage.setItem('theme', 'light');
+            } else {
+                html.setAttribute('data-theme', 'dark');
+                icon.textContent = '☀️';
+                localStorage.setItem('theme', 'dark');
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            const savedTheme = localStorage.getItem('theme');
+            if (savedTheme === 'dark') {
+                document.documentElement.setAttribute('data-theme', 'dark');
+                document.getElementById('theme-icon').textContent = '☀️';
+            }
+        });
+    </script>
+</body>
+</html>

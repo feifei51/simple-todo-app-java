@@ -1,0 +1,46 @@
+# ============================================
+# 多阶段构建 - 构建阶段
+# ============================================
+FROM maven:3.8.6-jdk-8 AS builder
+
+WORKDIR /build
+
+# 复制pom.xml并下载依赖
+COPY pom.xml .
+RUN mvn dependency:go-offline -B
+
+# 复制源码并构建
+COPY src ./src
+RUN mvn package -DskipTests -q
+
+# ============================================
+# 运行阶段 - 仅保留运行环境
+# ============================================
+FROM openjdk:8-jre-alpine
+
+WORKDIR /app
+
+# 设置时区
+RUN apk add --no-cache tzdata
+ENV TZ=Asia/Shanghai
+RUN ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ > /etc/timezone
+
+# 从构建阶段复制jar文件
+COPY --from=builder /build/target/*.jar app.jar
+
+# 创建数据目录
+RUN mkdir -p /app/data
+
+# 暴露端口
+EXPOSE 8080
+
+# 健康检查
+HEALTHCHECK --interval=30s --timeout=5s --start-period=60s \
+  CMD wget --quiet --tries=1 --spider http://localhost:8080/login || exit 1
+
+# 运行用户
+RUN addgroup -S appgroup && adduser -S appuser -G appgroup
+USER appuser
+
+# 启动命令
+ENTRYPOINT ["java", "-Djava.security.egd=file:/dev/./urandom", "-jar", "/app/app.jar"]

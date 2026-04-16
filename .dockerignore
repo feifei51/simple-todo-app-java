@@ -1,0 +1,13 @@
+.git
+.gitignore
+target/
+data/
+*.log
+*.md
+.vscode/
+.idea/
+*.iml
+*.ipr
+*.iws
+Dockerfile
+.dockerignore
